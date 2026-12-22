@@ -46,6 +46,9 @@
 #include "Chat/ChannelMgr.h"
 #include "PlayerbotLLMInterface.h"
 #include "strategy/values/Stances.h"
+#ifndef BUILD_AHBOT
+#include "ahbot/AhBot.h"
+#endif
 
 #include <boost/algorithm/string.hpp>
 
@@ -7548,10 +7551,13 @@ bool ChatHandler::HandleRandomPlayerbotCommand(char* args)
     return RandomPlayerbotMgr::HandlePlayerbotConsoleCommand(this, args);
 }
 
-//Dummy handler until Chat.h can be modified.
 bool ChatHandler::HandleAhBotCommand(char* args)
 {
+#ifndef BUILD_AHBOT
+    return ahbot::AhBot::HandleAhBotCommand(this, args);
+#else
     return false;
+#endif
 }
 
 float PlayerbotAI::GetRange(std::string type)
