@@ -50,7 +50,7 @@ bool SkillAction::Execute(Event& event)
             if (!Utf8FitTo(name, wnamepart))
             {
                 loc = 0;
-                for (; loc < MAX_LOCALE; ++loc)
+                for (; loc < MAX_DBC_LOCALE; ++loc)
                 {
                     if (loc == requester->GetSession()->GetSessionDbcLocale())
                         continue;
@@ -65,7 +65,7 @@ bool SkillAction::Execute(Event& event)
             }
         }
 
-        if (skillName.empty() || skillIds.find(id) != skillIds.end() || (loc < MAX_LOCALE && skillIds.empty()))
+        if (skillName.empty() || skillIds.find(id) != skillIds.end() || (loc < MAX_DBC_LOCALE && skillIds.empty()))
         {
             if (unlearn)
             {

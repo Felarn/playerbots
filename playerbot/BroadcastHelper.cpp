@@ -13,7 +13,7 @@ uint8 BroadcastHelper::GetLocale()
 {
     uint8 locale = sConfig.GetIntDefault("DBC.Locale", 0 /*LocaleConstant::LOCALE_enUS*/);
     // -- In case we're using auto detect on config file^M
-    if (locale >= MAX_LOCALE)
+    if (locale >= MAX_DBC_LOCALE)
         locale = LocaleConstant::LOCALE_enUS;
     return locale;
 }

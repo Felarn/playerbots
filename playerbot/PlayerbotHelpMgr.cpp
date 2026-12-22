@@ -913,10 +913,8 @@ void PlayerbotHelpMgr::FormatHelpTopics()
 
         FormatHelpTopic(helpText.second.m_text);
 
-        for (uint8 i = 1; i < MAX_LOCALE; ++i)
-        {
-            FormatHelpTopic(helpText.second.m_text_locales[sObjectMgr.GetStorageLocaleIndexFor(LocaleConstant(i))]);
-        }
+        for (auto& localizedText : helpText.second.m_text_locales)
+            FormatHelpTopic(localizedText.second);
     }
 }
 
@@ -938,7 +936,9 @@ void PlayerbotHelpMgr::LoadBotHelpTexts()
 
             for (uint8 i = 1; i < MAX_LOCALE; ++i)
             {
-                text_locale[sObjectMgr.GetStorageLocaleIndexFor(LocaleConstant(i))] = fields[i + 2].GetString();
+                std::string localizedText = fields[i + 2].GetCppString();
+                if (!localizedText.empty())
+                    text_locale[sObjectMgr.GetOrNewStorageLocaleIndexFor(LocaleConstant(i))] = localizedText;
             }
 
             botHelpText[name] = BotHelpEntry(templateText, text, text_locale);

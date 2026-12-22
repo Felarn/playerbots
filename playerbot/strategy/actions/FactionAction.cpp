@@ -81,7 +81,7 @@ bool FactionAction::Execute(Event& event)
             if (!Utf8FitTo(name, wnamepart))
             {
                 loc = 0;
-                for (; loc < MAX_LOCALE; ++loc)
+                for (; loc < MAX_DBC_LOCALE; ++loc)
                 {
                     if (loc == requester->GetSession()->GetSessionDbcLocale())
                         continue;
@@ -96,7 +96,7 @@ bool FactionAction::Execute(Event& event)
             }
         }
 
-        if (factionName.empty() || factionIds.find(id) != factionIds.end() || (loc < MAX_LOCALE && factionIds.empty()))
+        if (factionName.empty() || factionIds.find(id) != factionIds.end() || (loc < MAX_DBC_LOCALE && factionIds.empty()))
         {
             if (setWar || removeWar)
             {

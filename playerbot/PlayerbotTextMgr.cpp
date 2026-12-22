@@ -6,12 +6,8 @@
 #include "Database/DatabaseEnv.h"
 #include "PlayerbotAI.h"
 
-PlayerbotTextMgr::PlayerbotTextMgr()
+PlayerbotTextMgr::PlayerbotTextMgr() : botTextLocalePriority{}
 {
-    for (uint8 i = 1; i < MAX_LOCALE; ++i)
-    {
-        botTextLocalePriority[sObjectMgr.GetStorageLocaleIndexFor(LocaleConstant(i))] = 0;
-    }
 }
 
 PlayerbotTextMgr::~PlayerbotTextMgr()
@@ -53,7 +49,9 @@ void PlayerbotTextMgr::LoadBotTexts()
             uint32 replyType = fields[3].GetUInt32();
             for (uint8 i = 1; i < MAX_LOCALE; ++i)
             {
-                text_locale[sObjectMgr.GetStorageLocaleIndexFor(LocaleConstant(i))] = fields[i + 3].GetString();
+                std::string localizedText = fields[i + 3].GetCppString();
+                if (!localizedText.empty())
+                    text_locale[sObjectMgr.GetOrNewStorageLocaleIndexFor(LocaleConstant(i))] = localizedText;
             }
             botTexts[name].push_back(BotTextEntry(name, text, text_locale, sayType, replyType));
             count++;
@@ -203,6 +201,12 @@ void PlayerbotTextMgr::AddLocalePriority(int32 locale)
     if (locale == -1)
         return;
 
+    if (locale < 0 || locale >= MAX_LOCALE)
+    {
+        sLog.outError("Invalid playerbot text locale index %i", locale);
+        return;
+    }
+
     botTextLocalePriority[locale]++;
 }
 
@@ -236,8 +240,6 @@ int32 PlayerbotTextMgr::GetLocalePriority()
 
 void PlayerbotTextMgr::ResetLocalePriority()
 {
-    for (uint8 i = 1; i < MAX_LOCALE; ++i)
-    {
-        botTextLocalePriority[sObjectMgr.GetStorageLocaleIndexFor(LocaleConstant(i))] = 0;
-    }
+    for (uint32& priority : botTextLocalePriority)
+        priority = 0;
 }

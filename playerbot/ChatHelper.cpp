@@ -527,7 +527,7 @@ std::string ChatHelper::formatWorldEntry(int32 entry)
         sObjectMgr.GetCreatureLocaleStrings(entry, loc_idx, &tname);
         if (*tname)
         {
-            name = *tname;
+            name = tname;
         }
     }
     
