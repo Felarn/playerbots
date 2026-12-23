@@ -108,7 +108,11 @@ void AhBot::Update()
     if (updating)
         return;
 
-    nextAICheckTime = time(0) + sAhBotConfig.updateInterval;
+    uint32 updateInterval = sAhBotConfig.GetScaledInterval(sAhBotConfig.updateInterval);
+    if (sAhBotConfig.debugTimeSpeed > 1)
+        updateInterval = std::min(updateInterval, sAhBotConfig.GetScaledInterval(60));
+
+    nextAICheckTime = now + updateInterval;
     activateAhbotThread();
     CleanupPropositions();
 }
@@ -281,7 +285,8 @@ int AhBot::Answer(int auction, Category* category, ItemBag* inAuctionItems)
             continue;
         }
 
-        uint32 answerCount = GetAnswerCount(proto->ItemId, auctionIds[auction], sAhBotConfig.itemBuyMaxInterval);
+        uint32 answerCount = GetAnswerCount(proto->ItemId, auctionIds[auction],
+            sAhBotConfig.GetScaledInterval(sAhBotConfig.itemBuyMaxInterval));
         uint32 maxAnswerCount = category->GetMaxAllowedItemAuctionCount(proto);
         if (maxAnswerCount && answerCount > maxAnswerCount)
         {
@@ -436,8 +441,10 @@ uint32 AhBot::GetBuyTime(uint32 entry, uint32 itemId, uint32 auctionHouse, Categ
     if (itemTime < time(0)) itemTime = time(0);
 
     double rarity = category->GetPricingStrategy()->GetRarityPriceMultiplier(itemId);
-    categoryTime += urand(sAhBotConfig.itemBuyMinInterval, sAhBotConfig.itemBuyMaxInterval) * priceLevel;
-    itemTime += urand(sAhBotConfig.itemBuyMinInterval, sAhBotConfig.itemBuyMaxInterval) * priceLevel / rarity;
+    uint32 categoryDelay = urand(sAhBotConfig.itemBuyMinInterval, sAhBotConfig.itemBuyMaxInterval) * priceLevel;
+    uint32 itemDelay = urand(sAhBotConfig.itemBuyMinInterval, sAhBotConfig.itemBuyMaxInterval) * priceLevel / rarity;
+    categoryTime += sAhBotConfig.GetScaledInterval(categoryDelay);
+    itemTime += sAhBotConfig.GetScaledInterval(itemDelay);
     entryTime = std::max(categoryTime, itemTime);
 
     SetTime(categoryName, 0, auctionHouse, AHBOT_WON_DELAY, categoryTime);
@@ -467,8 +474,9 @@ uint32 AhBot::GetSellTime(uint32 itemId, uint32 auctionHouse, Category*& categor
     if (itemTime < time(0)) itemTime = time(0);
 
     double rarity = category->GetPricingStrategy()->GetRarityPriceMultiplier(itemId);
-    categoryTime += urand(sAhBotConfig.itemSellMinInterval, sAhBotConfig.itemSellMaxInterval);
-    itemTime += urand(sAhBotConfig.itemSellMinInterval, sAhBotConfig.itemSellMaxInterval) * rarity;
+    categoryTime += sAhBotConfig.GetScaledInterval(urand(sAhBotConfig.itemSellMinInterval, sAhBotConfig.itemSellMaxInterval));
+    uint32 itemDelay = urand(sAhBotConfig.itemSellMinInterval, sAhBotConfig.itemSellMaxInterval) * rarity;
+    itemTime += sAhBotConfig.GetScaledInterval(itemDelay);
     itemTime = std::max(itemTime, categoryTime);
 
     SetTime(categoryName, 0, auctionHouse, AHBOT_SELL_DELAY, categoryTime);
@@ -513,7 +521,7 @@ int AhBot::AddAuctions(int auction, Category* category, ItemBag* inAuctionItems)
                     proto->Name1, auctionIds[auction], sellTime - time(0));
             continue;
         }
-        else if (time(0) - sellTime > sAhBotConfig.maxSellInterval)
+        else if (time(0) - sellTime > sAhBotConfig.GetScaledInterval(sAhBotConfig.maxSellInterval))
         {
             sLog.outDetail( "%s in auction %d: too old (%ld secs)",
                     proto->Name1, auctionIds[auction], time(0) - sellTime);
@@ -581,7 +589,8 @@ int AhBot::AddAuction(int auction, Category* category, ItemPrototype const* prot
 
     AuctionHouseObject* auctionHouse = sAuctionMgr.GetAuctionsMap(ahEntry);
 
-    uint32 auction_time = uint32(urand(8, 24) * HOUR * sWorld.getConfig(CONFIG_FLOAT_RATE_AUCTION_TIME));
+    uint32 auction_time = sAhBotConfig.GetScaledInterval(
+        uint32(urand(8, 24) * HOUR * sWorld.getConfig(CONFIG_FLOAT_RATE_AUCTION_TIME)));
 
     AuctionEntry* auctionEntry = new AuctionEntry;
     auctionEntry->Id = sObjectMgr.GenerateAuctionID();
@@ -802,7 +811,8 @@ uint32 AhBot::GetAnswerCount(uint32 itemId, uint32 auctionHouse, uint32 withinTi
 
 void AhBot::CleanupHistory()
 {
-    uint32 when = time(0) - 3600 * 24 * sAhBotConfig.historyDays;
+    uint32 historyRetention = sAhBotConfig.GetScaledInterval(3600 * 24) * sAhBotConfig.historyDays;
+    uint32 when = time(0) - historyRetention;
     CharacterDatabase.PExecute("DELETE FROM ahbot_history WHERE buytime < '%u'", when);
 }
 
@@ -837,7 +847,10 @@ uint32 AhBot::GetAvailableMoney(uint32 auctionHouse)
         uint32 lastBuyTime = fields[0].GetUInt32();
         uint32 now = time(0);
         if (lastBuyTime && now > lastBuyTime)
-        result += (now - lastBuyTime) / 3600 / 24 * sAhBotConfig.alwaysAvailableMoney;
+        {
+            uint32 simulatedDay = sAhBotConfig.GetScaledInterval(3600 * 24);
+            result += (now - lastBuyTime) / simulatedDay * sAhBotConfig.alwaysAvailableMoney;
+        }
     }
 
     AuctionHouseObject::AuctionEntryMap const& auctionEntryMap = sAuctionMgr.GetAuctionsMap(ahEntry)->GetAuctions();
@@ -890,7 +903,8 @@ void AhBot::CheckCategoryMultipliers()
             else if (k < 90) m = 2 + r; // 3..4
             else m = 3 + r; // 4..5
             categoryMultipliers[name] = m;
-            categoryMultiplierExpireTimes[name] = time(0) + urand(4, 7) * 3600 * 24;
+            categoryMultiplierExpireTimes[name] = time(0) +
+                sAhBotConfig.GetScaledInterval(urand(4, 7) * 3600 * 24);
         }
 
         categoryMaxAuctionCount[name] = CategoryList::instance[i]->GetMaxAllowedAuctionCount();
@@ -1173,7 +1187,7 @@ void AhBot::Dump()
 
 void AhBot::CleanupPropositions()
 {
-    uint32 deliverTime = time(0) - 3600 * 24 * 2;
+    uint32 deliverTime = time(0) - sAhBotConfig.GetScaledInterval(3600 * 24 * 2);
     auto result = CharacterDatabase.PQuery("select id, receiver from mail where subject like 'AH Proposition%%' and deliver_time <= '%u'", deliverTime);
     if (!result)
         return;

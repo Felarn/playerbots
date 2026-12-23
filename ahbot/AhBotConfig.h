@@ -14,10 +14,11 @@ public:
 
 public:
     bool Initialize();
+    uint32 GetScaledInterval(uint32 seconds) const;
 
     bool enabled;
     uint64 guid;
-    uint32 updateInterval;
+    uint32 updateInterval, debugTimeSpeed;
     uint32 historyDays, maxSellInterval;
     uint32 itemBuyMinInterval, itemBuyMaxInterval;
     uint32 itemSellMinInterval, itemSellMaxInterval;
