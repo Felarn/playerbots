@@ -32,12 +32,21 @@ bool AhBotConfig::Initialize()
     }
 
     enabled = config.GetBoolDefault("AhBot.Enabled", true);
+    int32 configuredDebugTimeSpeed = config.GetIntDefault("AhBot.DebugTimeSpeed", 1);
+    if (configuredDebugTimeSpeed < 1)
+    {
+        sLog.outError("AhBot.DebugTimeSpeed must be at least 1; using 1");
+        configuredDebugTimeSpeed = 1;
+    }
+    debugTimeSpeed = (uint32)configuredDebugTimeSpeed;
 
     if (!enabled)
         sLog.outString("AhBot is Disabled in ahbot.conf");
 
     guid = (uint64)config.GetIntDefault("AhBot.GUID", 0);
     updateInterval = config.GetIntDefault("AhBot.UpdateIntervalInSeconds", 900);
+    if (debugTimeSpeed > 1)
+        sLog.outString("AhBot debug time acceleration is enabled: 1 real second equals %u simulated seconds", debugTimeSpeed);
     historyDays = config.GetIntDefault("AhBot.History.Days", 30);
     itemBuyMinInterval = config.GetIntDefault("AhBot.ItemBuyMinInterval", 600);
     itemBuyMaxInterval = config.GetIntDefault("AhBot.ItemBuyMaxInterval", 7200);
@@ -58,4 +67,12 @@ bool AhBotConfig::Initialize()
 
 
     return enabled;
+}
+
+uint32 AhBotConfig::GetScaledInterval(uint32 seconds) const
+{
+    if (!seconds)
+        return 0;
+
+    return std::max(1U, seconds / debugTimeSpeed);
 }

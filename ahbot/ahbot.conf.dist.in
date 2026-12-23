@@ -17,6 +17,10 @@ AuctionHouseBot.Buyer.Enabled = 0
 # Replace with the new AhBot
 AhBot.Enabled = 1
 
+# Debug-only time acceleration multiplier: 30 means 1 real second equals 30 seconds
+# for AhBot timers and the lifetime of auctions created by AhBot. Keep at 1 normally.
+# AhBot.DebugTimeSpeed = 1
+
 AhBot.MaxItemLevel = 500
 AhBot.MaxRequiredLevel = 80
 
@@ -28,11 +32,15 @@ AhBot.SendMail = 1
 
 # Intervals
 # The time between buying/selling items of the same type or category.
+# Values are in simulated seconds and are divided by AhBot.DebugTimeSpeed.
+# In debug mode, AhBot checks auctions at least once per simulated minute.
+# AhBot.UpdateIntervalInSeconds = 900
 # AhBot.ItemBuyMinInterval  = 600
 # AhBot.ItemBuyMaxInterval  = 7200
 # AhBot.ItemSellMinInterval = 600
 # AhBot.ItemSellMaxInterval = 7200
-# The maxium time 
+# Maximum delay after the planned listing time before an item is skipped.
+# Actual auction duration is random 8-24 hours, also divided by DebugTimeSpeed.
 # AhBot.MaxSellInterval     = 28800
 
 #
